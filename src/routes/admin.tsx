@@ -138,6 +138,42 @@ const emptyForm = {
   description: "",
 };
 
+function buildTree(all: AdminEvent[]): { event: AdminEvent; depth: number; path: string }[] {
+  const byParent = new Map<string | null, AdminEvent[]>();
+  for (const e of all) {
+    const key = e.parent_id ?? null;
+    const list = byParent.get(key) ?? [];
+    list.push(e);
+    byParent.set(key, list);
+  }
+  for (const list of byParent.values()) list.sort((a, b) => a.name.localeCompare(b.name));
+  const out: { event: AdminEvent; depth: number; path: string }[] = [];
+  const walk = (parent: string | null, depth: number, prefix: string) => {
+    for (const e of byParent.get(parent) ?? []) {
+      const path = prefix ? `${prefix} › ${e.name}` : e.name;
+      out.push({ event: e, depth, path });
+      walk(e.id, depth + 1, path);
+    }
+  };
+  walk(null, 0, "");
+  return out;
+}
+
+function descendantIds(all: AdminEvent[], rootId: string): Set<string> {
+  const ids = new Set<string>([rootId]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const e of all) {
+      if (e.parent_id && ids.has(e.parent_id) && !ids.has(e.id)) {
+        ids.add(e.id);
+        grew = true;
+      }
+    }
+  }
+  return ids;
+}
+
 function EventsTab() {
   const qc = useQueryClient();
   const { data: events } = useAdminEvents();
@@ -146,7 +182,9 @@ function EventsTab() {
   const [busy, setBusy] = useState(false);
 
   const all = (events ?? []) as AdminEvent[];
-  const parents = all.filter((e) => !e.parent_id);
+  const tree = buildTree(all);
+  const blocked = editingId ? descendantIds(all, editingId) : new Set<string>();
+  const parentOptions = tree.filter((n) => !blocked.has(n.event.id));
   const nameOf = (id: string | null) => all.find((e) => e.id === id)?.name ?? "";
 
   const reset = () => {
@@ -216,13 +254,11 @@ function EventsTab() {
             onChange={(e) => setForm({ ...form, parentId: e.target.value })}
           >
             <option value="">Main event (top level)</option>
-            {parents
-              .filter((p) => p.id !== editingId)
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  Sub-folder of {p.name}
-                </option>
-              ))}
+            {parentOptions.map((n) => (
+              <option key={n.event.id} value={n.event.id}>
+                {`${"\u00A0".repeat(n.depth * 2)}Sub-folder of ${n.path}`}
+              </option>
+            ))}
           </select>
         </div>
         <div className="space-y-2">
@@ -264,14 +300,15 @@ function EventsTab() {
       </form>
 
       <div className="space-y-3">
-        {all.map((event) => (
+        {tree.map(({ event, depth }) => (
           <div
             key={event.id}
-            className={`panel flex flex-wrap items-center gap-4 p-4 ${event.parent_id ? "ml-6" : ""}`}
+            className="panel flex flex-wrap items-center gap-4 p-4"
+            style={{ marginLeft: depth * 20 }}
           >
             <div className="min-w-0 flex-1">
               <p className="truncate font-display text-sm font-semibold">
-                {event.parent_id ? `↳ ${event.name}` : event.name}
+                {depth > 0 ? `↳ ${event.name}` : event.name}
               </p>
               <p className="truncate text-xs text-muted-foreground">
                 /{event.slug}
@@ -294,6 +331,18 @@ function EventsTab() {
                 }}
               />
             </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setEditingId(null);
+                setForm({ ...emptyForm, parentId: event.id });
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            >
+              Add sub-folder
+            </Button>
             <Button
               type="button"
               size="sm"
@@ -561,11 +610,9 @@ function PhotosTab() {
             onChange={(e) => setEventId(e.target.value)}
           >
             <option value="">Select an event or folder…</option>
-            {((events ?? []) as AdminEvent[]).map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.parent_id
-                  ? `${(events ?? []).find((p) => p.id === e.parent_id)?.name ?? ""} › ${e.name}`
-                  : e.name}
+            {buildTree((events ?? []) as AdminEvent[]).map((n) => (
+              <option key={n.event.id} value={n.event.id}>
+                {n.path}
               </option>
             ))}
           </select>

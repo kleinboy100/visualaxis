@@ -15,6 +15,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { CartProvider } from "@/hooks/useCart";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -137,6 +138,7 @@ function RootComponent() {
             </main>
             <SiteFooter />
           </div>
+          <WhatsAppButton />
           <Toaster />
         </CartProvider>
       </AuthProvider>
