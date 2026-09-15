@@ -300,14 +300,15 @@ function EventsTab() {
       </form>
 
       <div className="space-y-3">
-        {all.map((event) => (
+        {tree.map(({ event, depth }) => (
           <div
             key={event.id}
-            className={`panel flex flex-wrap items-center gap-4 p-4 ${event.parent_id ? "ml-6" : ""}`}
+            className="panel flex flex-wrap items-center gap-4 p-4"
+            style={{ marginLeft: depth * 20 }}
           >
             <div className="min-w-0 flex-1">
               <p className="truncate font-display text-sm font-semibold">
-                {event.parent_id ? `↳ ${event.name}` : event.name}
+                {depth > 0 ? `↳ ${event.name}` : event.name}
               </p>
               <p className="truncate text-xs text-muted-foreground">
                 /{event.slug}
