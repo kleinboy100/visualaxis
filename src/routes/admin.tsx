@@ -336,6 +336,18 @@ function EventsTab() {
               size="sm"
               variant="outline"
               onClick={() => {
+                setEditingId(null);
+                setForm({ ...emptyForm, parentId: event.id });
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            >
+              Add sub-folder
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
                 setEditingId(event.id);
                 setForm({
                   name: event.name,
