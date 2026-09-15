@@ -182,7 +182,9 @@ function EventsTab() {
   const [busy, setBusy] = useState(false);
 
   const all = (events ?? []) as AdminEvent[];
-  const parents = all.filter((e) => !e.parent_id);
+  const tree = buildTree(all);
+  const blocked = editingId ? descendantIds(all, editingId) : new Set<string>();
+  const parentOptions = tree.filter((n) => !blocked.has(n.event.id));
   const nameOf = (id: string | null) => all.find((e) => e.id === id)?.name ?? "";
 
   const reset = () => {
