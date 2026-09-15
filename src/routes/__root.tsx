@@ -137,6 +137,7 @@ function RootComponent() {
             </main>
             <SiteFooter />
           </div>
+          <WhatsAppButton />
           <Toaster />
         </CartProvider>
       </AuthProvider>
