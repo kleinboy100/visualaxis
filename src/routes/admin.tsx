@@ -610,11 +610,9 @@ function PhotosTab() {
             onChange={(e) => setEventId(e.target.value)}
           >
             <option value="">Select an event or folder…</option>
-            {((events ?? []) as AdminEvent[]).map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.parent_id
-                  ? `${(events ?? []).find((p) => p.id === e.parent_id)?.name ?? ""} › ${e.name}`
-                  : e.name}
+            {buildTree((events ?? []) as AdminEvent[]).map((n) => (
+              <option key={n.event.id} value={n.event.id}>
+                {n.path}
               </option>
             ))}
           </select>
