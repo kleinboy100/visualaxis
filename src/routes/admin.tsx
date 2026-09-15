@@ -254,13 +254,11 @@ function EventsTab() {
             onChange={(e) => setForm({ ...form, parentId: e.target.value })}
           >
             <option value="">Main event (top level)</option>
-            {parents
-              .filter((p) => p.id !== editingId)
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  Sub-folder of {p.name}
-                </option>
-              ))}
+            {parentOptions.map((n) => (
+              <option key={n.event.id} value={n.event.id}>
+                {`${"\u00A0".repeat(n.depth * 2)}Sub-folder of ${n.path}`}
+              </option>
+            ))}
           </select>
         </div>
         <div className="space-y-2">
