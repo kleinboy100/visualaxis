@@ -801,20 +801,26 @@ function PhotosTab() {
                     className="text-muted-foreground hover:text-destructive"
                     onClick={async () => {
                       if (!window.confirm("Delete this photo?")) return;
-                      // Delete the record first: photos that customers already
-                      // bought are protected, and their files must stay in place.
+                      // If a customer already bought this photo, remove it from the
+                      // gallery but keep the files so their download works forever.
+                      const { count: purchased } = await supabase
+                        .from("order_items")
+                        .select("id", { count: "exact", head: true })
+                        .eq("photo_id", photo.id);
                       const { error } = await supabase.from("photos").delete().eq("id", photo.id);
                       if (error) {
-                        toast.error(
-                          error.message.includes("order_items")
-                            ? "This photo was already purchased, so it can't be deleted."
-                            : error.message,
-                        );
+                        toast.error(error.message);
                         return;
                       }
-                      await supabase.storage.from("photo-previews").remove([photo.preview_path]);
-                      if (photo.original_path) {
-                        await supabase.storage.from("photo-originals").remove([photo.original_path]);
+                      if ((purchased ?? 0) === 0) {
+                        await supabase.storage.from("photo-previews").remove([photo.preview_path]);
+                        if (photo.original_path) {
+                          await supabase.storage
+                            .from("photo-originals")
+                            .remove([photo.original_path]);
+                        }
+                      } else {
+                        toast.success("Removed from the gallery — buyers keep their download.");
                       }
                       void qc.invalidateQueries({ queryKey: ["admin-photos", eventId] });
                     }}
