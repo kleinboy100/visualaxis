@@ -138,6 +138,42 @@ const emptyForm = {
   description: "",
 };
 
+function buildTree(all: AdminEvent[]): { event: AdminEvent; depth: number; path: string }[] {
+  const byParent = new Map<string | null, AdminEvent[]>();
+  for (const e of all) {
+    const key = e.parent_id ?? null;
+    const list = byParent.get(key) ?? [];
+    list.push(e);
+    byParent.set(key, list);
+  }
+  for (const list of byParent.values()) list.sort((a, b) => a.name.localeCompare(b.name));
+  const out: { event: AdminEvent; depth: number; path: string }[] = [];
+  const walk = (parent: string | null, depth: number, prefix: string) => {
+    for (const e of byParent.get(parent) ?? []) {
+      const path = prefix ? `${prefix} › ${e.name}` : e.name;
+      out.push({ event: e, depth, path });
+      walk(e.id, depth + 1, path);
+    }
+  };
+  walk(null, 0, "");
+  return out;
+}
+
+function descendantIds(all: AdminEvent[], rootId: string): Set<string> {
+  const ids = new Set<string>([rootId]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const e of all) {
+      if (e.parent_id && ids.has(e.parent_id) && !ids.has(e.id)) {
+        ids.add(e.id);
+        grew = true;
+      }
+    }
+  }
+  return ids;
+}
+
 function EventsTab() {
   const qc = useQueryClient();
   const { data: events } = useAdminEvents();
